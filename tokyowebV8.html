@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tokyo Burgers | Hamburguesas Fusión Urbana & Japonesa</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800;9..144,900&family=Noto+Serif+JP:wght@700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Leaflet.js CSS & JS (Mapa Interactivo Gratuito tipo PedidosYa) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fraunces', 'serif'],
+            jp: ['Noto Serif JP', 'serif'],
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              burgundy: '#800020',
+              burgundyDark: '#5E0017',
+              cream: '#F5E6CA',
+              creamDark: '#EAD4AE',
+              kyotoBlue: '#1B365D',
+              kyotoBlueDark: '#12243F',
+              white: '#FFFFFF',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #F5E6CA;
+      color: #1B365D;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* Evita que el mapa Leaflet se superponga sobre el menú sticky */
+    .leaflet-container {
+      z-index: 10 !important;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fraunces', serif;
+    }
+
+    .font-jp {
+      font-family: 'Noto Serif JP', serif;
+    }
+
+    .vintage-paper {
+      background-color: #F5E6CA;
+      background-image: radial-gradient(rgba(27, 54, 93, 0.08) 1px, transparent 0);
+      background-size: 22px 22px;
+    }
+
+    .vintage-card-shadow {
+      box-shadow: 4px 4px 0px #1B365D;
+    }
+
+    .vintage-card-shadow-burgundy {
+      box-shadow: 4px 4px 0px #800020;
+    }
+
+    .vintage-btn-shadow {
+      box-shadow: 3px 3px 0px #1B365D;
+      transition: all 0.15s ease;
+    }
+
+    .vintage-btn-shadow:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px #1B365D;
+    }
+
+    .vintage-btn-shadow:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #1B365D;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #F5E6CA;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #1B365D;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #800020;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-brand-burgundy selection:text-white pb-20 lg:pb-0">
+
+  <!-- =========================================================================
+       CONFIGURACIÓN CENTRALIZADA AUTOMIA
+       ========================================================================= -->
+  <script>
+    const CONFIG = {
+      brandName: "Tokyo Burgers",
+      tagline: "Hamburguesas Fusión Urbana & Japonesa",
+      chefMascot: "Coco el Chef Cocodrilo",
+      logoUrl: "https://i.postimg.cc/R0Y9j5Fs/Gemini-Generated-Image-wwivhxwwivhxwwiv.jpg",
+      heroProductImg: "https://i.postimg.cc/44zC879w/Tokyo-IG-(3).png",
+      whatsappNumber: "59169551444",
+      instagramUrl: "https://www.instagram.com/tokyo_burgers/",
+      tiktokUrl: "",
+      schedule: "Jueves a Domingo 18:30 a 22:30 pm",
+      city: "Cochabamba, Bolivia",
+      deliveryZones: {
+        ambar: {
+          id: "ambar",
+          label: "Cond. Ámbar (Envío GRATIS)",
+          badge: "DELIVERY GRATIS",
+          time: "20 - 25 min",
+          costText: "GRATIS",
+          description: "15 a 20 min de preparación + traslado inmediato."
+        },
+        externa: {
+          id: "externa",
+          label: "Otra ubicación (Envío a cotizar)",
+          badge: "A COTIZAR",
+          time: "30 - 45 min",
+          costText: "A cotizar según distancia",
+          description: "Envío mediante delivery externo coordinado por WhatsApp."
+        }
+      },
+      coverageMapUrl: "https://i.postimg.cc/ZRnjg2gK/Gemini-Generated-Image-whexwwwhexwwwhex.jpg",
+      googleMapsLink: "https://maps.app.goo.gl/3LA2DTxEGo75s5hm8?g_st=ic",
+
+      // Coordenadas base Condominio Ámbar (Cochabamba) y Radio de Envío Gratis (metros)
+      ambarCoords: {
+        lat: -17.3679,
+        lng: -66.1538,
+        freeRadiusMeters: 650
+      },
+
+      // Espacio de Video Promocional debajo del Hero (Pega aquí tu enlace directo .mp4 cuando lo tengas)
+      promoVideoUrl: "",
+
+      promoBanner: "🔥🐊 EDICIÓN LANZAMIENTO — Combo DÚO 2 Kyoto a tan solo 50 Bs!",
+      currency: "Bs.",
+      activeProducts: [
+        {
+          id: "kyoto-simple",
+          name: "Kyoto — Combo Simple",
+          jpTitle: "京都",
+          price: 30,
+          tag: "⚡ESTRELLA",
+          portionNote: "1 Burger Kyoto + 150g Papas Fritas",
+          description: "1 Hamburguesa Kyoto (110g carne de res sellada a la plancha, queso mozzarella derretido, 30g cebolla caramelizada, 20g Salsa Especial Coco en pan con sésamo tostado) + 150g de papas fritas crujientes.",
+          image: "https://i.postimg.cc/85tgpxmb/Gemini-Generated-Image-zfjfpwzfjfpwzfjf.jpg",
+          // Opcional: Pega aquí un link cuadrado personalizado solo para la miniatura del carrito (si está vacío, usa 'image')
+          cartThumbUrl: ""
+        },
+        {
+          id: "kyoto-duo",
+          name: "Kyoto — Combo Dúo",
+          jpTitle: "京都",
+          price: 50,
+          tag: "🔥AHORRA 10 Bs.",
+          portionNote: "2 x Burgers Kyoto + 2 x 150g Papas Fritas",
+          description: "2 Hamburguesas Kyoto y Salsa Especial Coco + 2 porciones individuales de 150g de papas fritas. Ideal para compartir.",
+          image: "https://i.postimg.cc/jdWYTgw7/Gemini-Generated-Image-hq8zy3hq8zy3hq8z.jpg",
+          // Opcional: Pega aquí un link cuadrado personalizado solo para la miniatura del carrito (si está vacío, usa 'image')
+          cartThumbUrl: ""
+        }
+      ],
+      extraSauces: [],
+      mysterySlots: [
+        {
+          code: "LÍNEA 02",
+          title: "? Línea Shibuya",
+          subtitle: "Próximamente",
+          description: "Nueva creación con perfil ahumado urbano en desarrollo en la cocina de Coco."
+        },
+        {
+          code: "LÍNEA 03",
+          title: "? Línea Hiroshima",
+          subtitle: "Próximamente",
+          description: "Edición especial fusión japonesa con contraste dulce-picante en fase de pruebas."
+        },
+        {
+          code: "EXTRAS",
+          title: "? Acompañamientos, Salsas & Bebidas",
+          subtitle: "Próximamente",
+          description: "Nuevas salsas especiales de la casa, acompañamientos crocantes y bebidas artesanales."
+        }
+      ],
+      faqs: [
+        {
+          question: "¿Qué incluye cada Combo Kyoto?",
+          answer: "Todos nuestros combos incluyen la hamburguesa Kyoto completa (pan con sésamo tostado en mantequilla, 110g de carne, mozzarella al vapor, cebolla caramelizada y Salsa Especial Coco) acompañada siempre de una porción generosa de 150g de papas fritas crujientes."
+        },
+        {
+          question: "¿Cómo funciona el delivery gratis y las entregas a otras zonas?",
+          answer: "Si estás en Condominio Ámbar o alrededores inmediatos, tu delivery es 100% GRATIS y llega en 20 a 25 minutos. Para el resto de Cochabamba coordinamos delivery externo (30 a 45 min) y te confirmamos el costo exacto por WhatsApp antes de despachar."
+        },
+        {
+          question: "¿Qué métodos de pago aceptan?",
+          answer: "Aceptamos transferencia por QR y efectivo contra entrega."
+        }
+      ]
+    };
+  </script>
+
+  <!-- BARRA FIJA CONJUNTA: BANNER SUPERIOR + HEADER STICKY -->
+  <div class="sticky top-0 z-40">
+    <!-- Banner Superior Clicable -->
+    <div onclick="handlePromoBannerClick()" id="top-promo-banner" class="bg-brand-burgundy hover:bg-brand-burgundyDark text-white text-sm md:text-base font-bold text-center py-2.5 px-4 md:px-8 tracking-wide border-b-2 border-brand-kyotoBlue cursor-pointer transition"></div>
+
+    <!-- Header Principal -->
+    <header class="bg-brand-cream/95 backdrop-blur-md border-b-2 border-brand-kyotoBlue">
+      <div class="max-w-6xl mx-auto px-4 md:px-8 py-2.5 flex items-center justify-between gap-3">
+        
+        <!-- Izquierda: Botón Menú Desplegable (Móvil) + Logo -->
+        <div class="flex items-center gap-2">
+          <button onclick="toggleMobileMenu()" class="md:hidden w-10 h-10 rounded-xl bg-white border-2 border-brand-kyotoBlue text-brand-kyotoBlue flex items-center justify-center text-lg active:scale-95 transition" aria-label="Abrir Menú">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+
+          <a href="#" class="flex items-center gap-3 group min-w-0">
+            <div id="header-logo-slot" class="rounded-xl bg-brand-cream border-2 border-brand-burgundy flex items-center justify-center overflow-hidden shrink-0 shadow-sm group-hover:scale-105 transition px-1.5 py-1"></div>
+            <div class="hidden sm:block">
+              <div class="flex items-center gap-1.5">
+                <span id="header-brand-name" class="font-display font-black text-xl sm:text-2xl tracking-tight text-brand-burgundy leading-none">Tokyo Burgers</span>
+              </div>
+              <span class="block text-xs font-bold uppercase tracking-wider text-brand-kyotoBlue mt-0.5">Cochabamba</span>
+            </div>
+          </a>
+        </div>
+
+        <!-- Navegación Escritorio -->
+        <nav class="hidden md:flex items-center gap-6 text-base font-bold text-brand-kyotoBlue">
+          <a href="#filosofia" class="hover:text-brand-burgundy transition">La Receta</a>
+          <a href="#catalogo" class="hover:text-brand-burgundy transition">Combos & Extras</a>
+          <a href="#cobertura" class="hover:text-brand-burgundy transition">Delivery</a>
+          <a href="#faqs" class="hover:text-brand-burgundy transition">Dudas</a>
+        </nav>
+
+        <!-- Derecha: Redes + Botón Pedido -->
+        <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <a id="nav-ig-link" href="https://www.instagram.com/tokyo_burgers/" target="_blank" rel="noopener noreferrer" aria-label="Instagram Tokyo Burgers" class="w-10 h-10 rounded-xl bg-white border-2 border-brand-kyotoBlue text-brand-kyotoBlue hover:bg-brand-burgundy hover:text-white hover:border-brand-burgundy flex items-center justify-center transition">
+            <i class="fa-brands fa-instagram text-lg"></i>
+          </a>
+          <a id="nav-tiktok-link" href="#" target="_blank" rel="noopener noreferrer" aria-label="TikTok Tokyo Burgers" class="hidden w-10 h-10 rounded-xl bg-white border-2 border-brand-kyotoBlue text-brand-kyotoBlue hover:bg-brand-burgundy hover:text-white hover:border-brand-burgundy items-center justify-center transition">
+            <i class="fa-brands fa-tiktok text-base"></i>
+          </a>
+          <button onclick="scrollToOrder()" class="bg-brand-burgundy hover:bg-brand-burgundyDark text-white font-bold text-sm sm:text-base px-4 py-2.5 rounded-xl border-2 border-brand-kyotoBlue vintage-btn-shadow flex items-center gap-2">
+            <i class="fa-solid fa-bag-shopping"></i>
+            <span>Pedido</span>
+            <span id="header-cart-badge" class="bg-brand-cream text-brand-burgundy font-extrabold text-xs sm:text-sm px-2 py-0.5 rounded-full border border-brand-kyotoBlue">0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+  </div>
+
+  <!-- MENÚ DESPLEGABLE MÓVIL (VIÑETA) -->
+  <div id="mobile-menu-drawer" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden flex-col justify-start transition-opacity md:hidden">
+    <div class="bg-brand-cream border-b-4 border-brand-burgundy w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b-2 border-brand-kyotoBlue/20">
+        <span class="font-display font-black text-xl text-brand-burgundy">Tokyo Burgers</span>
+        <button onclick="toggleMobileMenu()" class="w-10 h-10 rounded-xl bg-white border-2 border-brand-kyotoBlue text-brand-kyotoBlue flex items-center justify-center">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <nav class="flex flex-col space-y-3 font-display font-bold text-lg text-brand-kyotoBlue">
+        <a href="#filosofia" onclick="toggleMobileMenu()" class="flex items-center gap-3 p-3 rounded-xl bg-white border-2 border-brand-kyotoBlue hover:bg-brand-burgundy hover:text-white transition">
+          <i class="fa-solid fa-burger text-brand-burgundy"></i> La Receta
+        </a>
+        <a href="#catalogo" onclick="toggleMobileMenu()" class="flex items-center gap-3 p-3 rounded-xl bg-white border-2 border-brand-kyotoBlue hover:bg-brand-burgundy hover:text-white transition">
+          <i class="fa-solid fa-utensils text-brand-burgundy"></i> Combos & Extras
+        </a>
+        <a href="#cobertura" onclick="toggleMobileMenu()" class="flex items-center gap-3 p-3 rounded-xl bg-white border-2 border-brand-kyotoBlue hover:bg-brand-burgundy hover:text-white transition">
+          <i class="fa-solid fa-motorcycle text-brand-burgundy"></i> Delivery
+        </a>
+        <a href="#faqs" onclick="toggleMobileMenu()" class="flex items-center gap-3 p-3 rounded-xl bg-white border-2 border-brand-kyotoBlue hover:bg-brand-burgundy hover:text-white transition">
+          <i class="fa-solid fa-circle-question text-brand-burgundy"></i> Dudas 
+        </a>
+      </nav>
+    </div>
+    <div class="flex-1" onclick="toggleMobileMenu()"></div>
+  </div>
+
+  <!-- HERO SECTION EDITORIAL JAPONÉS -->
+  <section class="relative overflow-hidden vintage-paper pt-10 pb-16 sm:pt-16 sm:pb-20 border-b-2 border-brand-kyotoBlue">
+    <div class="max-w-6xl mx-auto px-4 md:px-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <div class="lg:col-span-7 text-center lg:text-left">
+          <div class="inline-flex flex-wrap items-center justify-center lg:justify-start gap-2 px-3.5 py-1.5 rounded-full bg-white border-2 border-brand-kyotoBlue text-brand-kyotoBlue text-sm md:text-base font-extrabold mb-5 shadow-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-brand-burgundy animate-pulse"></span>
+            <span id="hero-schedule-badge">Jueves a Domingo 18:30 a 22:30 pm</span>
+          </div>
+
+          <h1 class="font-display font-black text-4xl sm:text-5xl lg:text-[54px] text-brand-burgundy leading-[1.06] tracking-tight mb-5">
+            Tokyo Burgers <span class="text-brand-kyotoBlue underline decoration-brand-burgundy decoration-4 underline-offset-4">Hamburguesas</span>.
+          </h1>
+
+          <p class="text-brand-kyotoBlue font-medium text-base md:text-lg max-w-2xl mx-auto lg:mx-0 mb-7 leading-relaxed">
+            Conoce la <strong class="font-extrabold text-brand-burgundy">Kyoto</strong>: hamburguesa estrella contiene 110g de carne sellada a la plancha, queso mozzarella fundido y nuestra <strong>Salsa Especial Coco</strong> con 150g de papas fritas crujientes.
+          </p>
+
+          <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 mb-8">
+            <a href="#catalogo" class="w-full sm:w-auto px-7 py-4 rounded-2xl bg-brand-burgundy hover:bg-brand-burgundyDark text-white font-display font-extrabold text-base md:text-lg border-2 border-brand-kyotoBlue vintage-btn-shadow flex items-center justify-center gap-2.5">
+              <span>Pedir mi Combo</span>
+              <i class="fa-solid fa-arrow-down text-sm"></i>
+            </a>
+            <button onclick="quickWhatsAppConsult()" class="w-full sm:w-auto px-6 py-4 rounded-2xl bg-white hover:bg-brand-creamDark text-brand-kyotoBlue font-extrabold text-base md:text-lg border-2 border-brand-kyotoBlue vintage-btn-shadow flex items-center justify-center gap-2.5">
+              <i class="fa-brands fa-whatsapp text-emerald-600 text-xl"></i>
+              <span>Consultar por WhatsApp</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 max-w-xl mx-auto lg:mx-0">
+            <div class="bg-white border-2 border-brand-kyotoBlue rounded-2xl p-3 text-center">
+              <p class="font-display font-black text-lg sm:text-xl text-brand-burgundy">20-25 min</p>
+              <p class="text-sm font-bold text-brand-kyotoBlue leading-tight">Entrega Cond. Ámbar</p>
+            </div>
+            <div class="bg-white border-2 border-brand-kyotoBlue rounded-2xl p-3 text-center">
+              <p class="font-display font-black text-lg sm:text-xl text-brand-kyotoBlue">100% Carne</p>
+              <p class="text-sm font-bold text-brand-kyotoBlue leading-tight">Sellada a la plancha</p>
+            </div>
+            <div class="bg-white border-2 border-brand-kyotoBlue rounded-2xl p-3 text-center">
+              <p class="font-display font-black text-lg sm:text-xl text-brand-burgundy">+150g Papas</p>
+              <p class="text-sm font-bold text-brand-kyotoBlue leading-tight">Incluidas en combo</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5">
+          <div class="bg-white border-2 border-brand-kyotoBlue rounded-3xl p-5 sm:p-6 vintage-card-shadow relative">
+            <div class="absolute -top-4 -right-3 bg-brand-burgundy text-white font-display font-black text-xs uppercase tracking-wider px-3.5 py-1.5 rounded-full border-2 border-white shadow-md rotate-3">
+              Edición Lanzamiento
+            </div>
+            <!-- Tarjeta Hero Clicable para ir al Catálogo -->
+            <div id="hero-logo-showcase" onclick="scrollToCatalog()" class="bg-brand-cream border-2 border-brand-burgundy rounded-2xl p-5 flex flex-col items-center justify-center text-center mb-4 cursor-pointer hover:scale-[1.01] transition"></div>
+            <div class="flex items-center justify-between gap-3 bg-brand-cream/60 border border-brand-kyotoBlue/30 rounded-2xl p-3.5">
+              <div>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-brand-burgundy">Receta Estrella</span>
+                <h2 class="text-2xl md:text-4xl font-bold font-display text-brand-kyotoBlue">Kyoto</h2>
+                <p class="text-base md:text-lg text-brand-kyotoBlue/85 font-medium">Simple 30 Bs. · Dúo 50 Bs.</p>
+              </div>
+              <button onclick="addSimpleAndScrollToOrder()" class="px-4 py-2.5 rounded-xl bg-brand-burgundy hover:bg-brand-burgundyDark text-white font-bold text-sm sm:text-base border-2 border-brand-kyotoBlue transition shrink-0">
+                + Agregar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ESPACIO DE VIDEO DINÁMICO PROMOCIONAL (Se muestra automáticamente al pegar CONFIG.promoVideoUrl) -->
+  <section id="promo-video-section" class="hidden bg-brand-cream border-b-2 border-brand-kyotoBlue py-8 sm:py-12">
+    <div class="max-w-5xl mx-auto px-4 md:px-8">
+      <div class="bg-white border-2 border-brand-kyotoBlue rounded-3xl p-3 sm:p-4 vintage-card-shadow overflow-hidden">
+        <div class="relative rounded-2xl overflow-hidden bg-brand-kyotoBlue aspect-video">
+          <video
+            id="promo-video-player"
+            class="w-full h-full object-cover"
+            autoplay
+            muted
+            loop
+            playsinline
+            controls
+          ></video>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECCIÓN ANATOMÍA DE LA KYOTO -->
+  <section id="filosofia" class="py-14 sm:py-16 bg-brand-kyotoBlue text-white border-b-2 border-brand-kyotoBlue">
+    <div class="max-w-6xl mx-auto px-4 md:px-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
+        <div>
+          <span class="inline-block text-xs font-extrabold uppercase tracking-widest bg-brand-burgundy text-white px-3 py-1 rounded-full border border-white/30 mb-2">
+            Ingeniería de Sabor 
+          </span>
+          <h2 class="text-2xl md:text-4xl font-bold font-display text-brand-cream">
+            Anatomía de la <span class="text-white underline decoration-brand-burgundy decoration-4">Kyoto (京都)</span>
+          </h2>
+        </div>
+        <p class="text-base md:text-lg text-brand-cream/90 max-w-md leading-relaxed">
+          Diseñada específicamente para entregar sin perder calor, textura ni jugosidad.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-brand-cream text-brand-kyotoBlue border-2 border-white rounded-2xl p-4">
+          <div class="w-9 h-9 rounded-lg bg-brand-burgundy text-white font-display font-black flex items-center justify-center mb-3">01</div>
+          <h3 class="font-display font-extrabold text-lg text-brand-burgundy mb-1">Pan suave</h3>
+          <p class="text-base md:text-lg font-medium leading-relaxed">Con semillas de sésamo, tostado con mantequilla para sellar la miga y evitar humedad.</p>
+        </div>
+
+        <div class="bg-brand-cream text-brand-kyotoBlue border-2 border-white rounded-2xl p-4">
+          <div class="w-9 h-9 rounded-lg bg-brand-burgundy text-white font-display font-black flex items-center justify-center mb-3">02</div>
+          <h3 class="font-display font-extrabold text-lg text-brand-burgundy mb-1">Carne 110g</h3>
+          <p class="text-base md:text-lg font-medium leading-relaxed">Medallón de res seleccionada sellado a la plancha. Jugoso por dentro, dorado por fuera.</p>
+        </div>
+
+        <div class="bg-brand-cream text-brand-kyotoBlue border-2 border-white rounded-2xl p-4">
+          <div class="w-9 h-9 rounded-lg bg-brand-burgundy text-white font-display font-black flex items-center justify-center mb-3">03</div>
+          <h3 class="font-display font-extrabold text-lg text-brand-burgundy mb-1">Mozzarella derretida</h3>
+          <p class="text-base md:text-lg font-medium leading-relaxed">Queso mozzarella de alta calidad derretido directamente sobre la carne caliente.</p>
+        </div>
+
+        <div class="bg-brand-cream text-brand-kyotoBlue border-2 border-white rounded-2xl p-4">
+          <div class="w-9 h-9 rounded-lg bg-brand-burgundy text-white font-display font-black flex items-center justify-center mb-3">04</div>
+          <h3 class="font-display font-extrabold text-lg text-brand-burgundy mb-1">Cebolla & Salsa Coco</h3>
+          <p class="text-base md:text-lg font-medium leading-relaxed">30g de cebolla caramelizada + 20g de Salsa Especial Coco en ambas tapas.</p>
+        </div>
+
+        <div class="bg-brand-burgundy text-white border-2 border-brand-cream rounded-2xl p-4">
+          <div class="w-9 h-9 rounded-lg bg-brand-cream text-brand-burgundy font-display font-black flex items-center justify-center mb-3">05</div>
+          <h3 class="font-display font-extrabold text-lg text-brand-cream mb-1">+150g Papas Fritas</h3>
+          <p class="text-base md:text-lg font-medium text-white/95 leading-relaxed">Cada hamburguesa Kyoto viene acompañada de su porción de 150g de papas crujientes.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CATÁLOGO ACTIVO + SALSAS EXTRA + CHECKOUT WHATSAPP -->
+  <section id="catalogo" class="py-16 sm:py-20 vintage-paper">
+    <div class="max-w-6xl mx-auto px-4 md:px-8">
+      <div class="mb-10">
+        <span class="text-xs font-extrabold uppercase tracking-widest text-brand-burgundy">Menú Oficial</span>
+        <h2 class="text-2xl md:text-4xl font-bold font-display text-brand-kyotoBlue mt-1">Elige tu Combo</h2>
+        <p class="text-base md:text-lg text-brand-kyotoBlue/85 font-medium mt-1 max-w-2xl">
+          Selecciona tus combos, personaliza el nombre y envía tu pedido listo a WhatsApp.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <!-- COLUMNA IZQUIERDA (8 cols) -->
+        <div class="lg:col-span-8 space-y-10">
+          <div id="active-products-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+
+          <div id="extra-sauces-section" class="hidden pt-2">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2.5">
+                <span class="px-2.5 py-1 rounded-lg bg-brand-burgundy text-white font-display font-extrabold text-xs uppercase tracking-wider">Extras</span>
+                <h3 class="font-display font-black text-xl sm:text-2xl text-brand-kyotoBlue">Salsas Extra de la Casa</h3>
+              </div>
+            </div>
+            <div id="extra-sauces-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+          </div>
+
+          <div class="pt-4">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2.5">
+                <span class="px-2.5 py-1 rounded-lg bg-brand-kyotoBlue text-white font-display font-extrabold text-xs uppercase tracking-wider">Próximamente en</span>
+                <h3 class="font-display font-black text-xl sm:text-2xl text-brand-kyotoBlue">Tokyo Burgers</h3>
+              </div>
+              <span class="text-xs font-bold text-brand-burgundy hidden sm:inline">En desarrollo</span>
+            </div>
+            <div id="mystery-slots-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA (4 cols): Resumen & Pedido -->
+        <div id="order-checkout-box" class="lg:col-span-4 lg:sticky lg:top-24 bg-white border-2 border-brand-kyotoBlue rounded-3xl p-6 vintage-card-shadow-burgundy">
+          <div class="flex items-center justify-between pb-4 border-b-2 border-brand-cream">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-brand-burgundy text-white flex items-center justify-center">
+                <i class="fa-solid fa-receipt"></i>
+              </div>
+              <div>
+                <h3 class="font-display font-black text-xl text-brand-kyotoBlue leading-none">Tu Pedido</h3>
+                <span class="text-xs font-bold text-brand-burgundy">Listo para WhatsApp</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- LISTA DE ITEMS (Con miniaturas visuales y basurero individual) -->
+          <div id="order-items-list" class="py-4 space-y-3 max-h-72 overflow-y-auto"></div>
+
+          <div class="pt-3 border-t-2 border-brand-cream space-y-3.5">
+            <div>
+              <label for="zona-entrega" class="block text-base font-extrabold text-brand-kyotoBlue mb-1.5">
+                1. ¿Dónde entregamos tu pedido? <span class="text-brand-burgundy">*</span>
+              </label>
+              <select id="zona-entrega" onchange="toggleCamposDireccion()" class="w-full bg-brand-cream/60 border-2 border-brand-kyotoBlue rounded-xl px-3 py-3 text-base font-bold text-brand-kyotoBlue focus:outline-none focus:border-brand-burgundy">
+                <option value="ambar">Cond. Ámbar (Envío GRATIS)</option>
+                <option value="externa">Otra ubicación / Seleccionar en Mapa</option>
+              </select>
+            </div>
+
+            <div id="campos-ambar" class="space-y-2">
+              <label for="torre-depto" class="block text-sm font-bold text-brand-kyotoBlue">
+                Bloque y N° de Departamento <span class="text-brand-burgundy">*</span>
+              </label>
+              <input
+                type="text"
+                id="torre-depto"
+                placeholder="Ej: Torre B, Depto 402"
+                class="w-full bg-brand-cream/40 border-2 border-brand-kyotoBlue/40 rounded-xl px-3.5 py-2.5 text-base font-medium text-brand-kyotoBlue placeholder-brand-kyotoBlue/45 focus:outline-none focus:border-brand-burgundy"
+              />
+            </div>
+
+            <div id="campos-externos" class="hidden space-y-3 p-3.5 bg-brand-cream/50 rounded-2xl border-2 border-brand-burgundy/25">
+              <!-- Cabecera Mapa tipo PedidosYa + Botón GPS -->
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-brand-kyotoBlue">
+                  <i class="fa-solid fa-map-pin text-brand-burgundy mr-1"></i> Fija tu pin en el mapa
+                </span>
+                <button type="button" onclick="locateClientGPS()" class="px-2.5 py-1.5 rounded-lg bg-brand-kyotoBlue hover:bg-brand-kyotoBlueDark text-white text-xs font-bold flex items-center gap-1.5 shadow transition">
+                  <i class="fa-solid fa-location-crosshairs"></i>
+                  <span>Mi ubicación GPS</span>
+                </button>
+              </div>
+
+              <!-- Contenedor Mapa Interactivo Leaflet -->
+              <div class="rounded-xl overflow-hidden border-2 border-brand-kyotoBlue bg-white">
+                <div id="pedidosya-map" class="w-full h-52"></div>
+              </div>
+
+              <!-- Badge dinámico de detección automática dentro/fuera del radio gratis -->
+              <div id="map-zone-status-badge" class="text-xs font-bold px-3 py-2 rounded-xl bg-amber-100 text-amber-900 border border-amber-300 leading-snug">
+                Mueve el pin hasta tu puerta. El círculo verde indica la zona de envío GRATIS.
+              </div>
+
+              <input
+                type="text"
+                id="dir-calle"
+                placeholder="Calle o Avenida principal *"
+                class="w-full bg-white border-2 border-brand-kyotoBlue/30 rounded-xl px-3.5 py-2.5 text-base font-medium text-brand-kyotoBlue placeholder-brand-kyotoBlue/45 focus:outline-none focus:border-brand-burgundy"
+              />
+              <input
+                type="text"
+                id="dir-numero"
+                placeholder="Número de casa / edificio / piso *"
+                class="w-full bg-white border-2 border-brand-kyotoBlue/30 rounded-xl px-3.5 py-2.5 text-base font-medium text-brand-kyotoBlue placeholder-brand-kyotoBlue/45 focus:outline-none focus:border-brand-burgundy"
+              />
+              <input
+                type="text"
+                id="dir-referencia"
+                placeholder="Referencias (Ej. Portón negro, frente a tienda...)"
+                class="w-full bg-white border-2 border-brand-kyotoBlue/30 rounded-xl px-3.5 py-2.5 text-base font-medium text-brand-kyotoBlue placeholder-brand-kyotoBlue/45 focus:outline-none focus:border-brand-burgundy"
+              />
+            </div>
+
+            <div>
+              <label for="input-customer-name" class="block text-base font-extrabold text-brand-kyotoBlue mb-1">
+                2. Tu Nombre
+              </label>
+              <input id="input-customer-name" type="text" placeholder="Ej: Mateo / Fam. Rojas" class="w-full bg-brand-cream/40 border-2 border-brand-kyotoBlue/40 rounded-xl px-3.5 py-2.5 text-base font-medium text-brand-kyotoBlue placeholder-brand-kyotoBlue/45 focus:outline-none focus:border-brand-burgundy" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="input-payment-method" class="block text-sm font-extrabold text-brand-kyotoBlue mb-1">Pago</label>
+                <select id="input-payment-method" class="w-full bg-brand-cream/40 border-2 border-brand-kyotoBlue/40 rounded-xl px-3 py-2.5 text-base font-bold text-brand-kyotoBlue focus:outline-none focus:border-brand-burgundy">
+                  <option value="Transferencia QR">Qr Transferencia</option>
+                  <option value="Efectivo">Efectivo</option>
+                </select>
+              </div>
+              <div>
+                <label for="input-order-notes" class="block text-sm font-extrabold text-brand-kyotoBlue mb-1">Nota opcional</label>
+                <input id="input-order-notes" type="text" placeholder="Ej: Sin cebolla" class="w-full bg-brand-cream/40 border-2 border-brand-kyotoBlue/40 rounded-xl px-3 py-2.5 text-base font-medium text-brand-kyotoBlue placeholder-brand-kyotoBlue/45 focus:outline-none focus:border-brand-burgundy" />
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-4 border-t-2 border-brand-cream">
+            <div class="flex items-center justify-between text-sm font-bold text-brand-kyotoBlue mb-1.5">
+              <span>Envío estimado:</span>
+              <span id="checkout-shipping-label" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold">GRATIS (20-25 min)</span>
+            </div>
+            <div class="flex items-baseline justify-between mb-4">
+              <span class="font-display font-extrabold text-lg text-brand-kyotoBlue">Total Pedido:</span>
+              <span id="checkout-total-price" class="font-display font-black text-3xl text-brand-burgundy">0 Bs.</span>
+            </div>
+            <button onclick="submitOrderToWhatsApp()" class="w-full py-4 rounded-2xl bg-brand-burgundy hover:bg-brand-burgundyDark text-white font-display font-black text-base md:text-lg border-2 border-brand-kyotoBlue vintage-btn-shadow flex items-center justify-center gap-2.5">
+              <i class="fa-brands fa-whatsapp text-xl text-brand-cream"></i>
+              <span>Pedir por WhatsApp</span>
+            </button>
+            <p class="text-sm text-center text-brand-kyotoBlue/80 font-medium mt-2.5">
+              Se abrirá tu WhatsApp con el combo armado al <strong>+591 69551444</strong>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECCIÓN COBERTURA, TIEMPOS & MAPA -->
+  <section id="cobertura" class="py-16 bg-white border-t-2 border-b-2 border-brand-kyotoBlue">
+    <div class="max-w-6xl mx-auto px-4 md:px-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-6 space-y-5">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-widest text-brand-burgundy">Cochabamba</span>
+            <h2 class="text-2xl md:text-4xl font-bold font-display text-brand-kyotoBlue mt-1">Tiempos de Entrega & Horarios</h2>
+          </div>
+
+          <div class="bg-brand-cream border-2 border-brand-burgundy rounded-2xl p-5 relative">
+            <span class="absolute -top-3 right-4 bg-brand-burgundy text-white text-xs font-extrabold uppercase px-3 py-0.5 rounded-full">
+              Delivery Gratis
+            </span>
+            <div class="flex items-start gap-3.5">
+              <div class="w-11 h-11 rounded-xl bg-brand-burgundy text-white flex items-center justify-center shrink-0 text-lg">
+                <i class="fa-solid fa-house-chimney"></i>
+              </div>
+              <div class="flex-1">
+                <h3 class="font-display font-black text-xl text-brand-kyotoBlue">Condominio Ámbar y alrededores</h3>
+                <p class="text-base md:text-lg font-extrabold text-brand-burgundy mt-0.5">
+                  20 a 25 minutos en total · Envío 0 Bs.
+                </p>
+                <p class="text-base md:text-lg text-brand-kyotoBlue/85 mt-1 leading-relaxed">
+                  15 a 20 minutos de preparación en cocina + envío inmediato directo a la puerta de tu domicilio.
+                </p>
+                <button type="button" onclick="scrollToCoverageMap()" class="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-brand-burgundy hover:bg-brand-burgundyDark text-white font-display font-bold text-sm border border-brand-kyotoBlue shadow-sm transition active:scale-95">
+                  <span>Ver mapa</span>
+                  <i class="fa-solid fa-arrow-down text-xs"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-brand-cream/40 border-2 border-brand-kyotoBlue rounded-2xl p-5">
+            <div class="flex items-start gap-3.5">
+              <div class="w-11 h-11 rounded-xl bg-brand-kyotoBlue text-white flex items-center justify-center shrink-0 text-lg">
+                <i class="fa-solid fa-motorcycle"></i>
+              </div>
+              <div>
+                <h3 class="font-display font-black text-xl text-brand-kyotoBlue">Otras zonas de Cochabamba</h3>
+                <p class="text-base md:text-lg font-extrabold text-brand-kyotoBlue mt-0.5">
+                  30 a 45 minutos promedio · Delivery externo a cotizar
+                </p>
+                <p class="text-base md:text-lg text-brand-kyotoBlue/85 mt-1 leading-relaxed">
+                  Llegamos a toda la ciudad mediante delivery externo. Cotizamos la tarifa exacta por WhatsApp según tu ubicación.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 bg-brand-kyotoBlue text-white rounded-2xl px-5 py-4">
+            <i class="fa-regular fa-clock text-brand-cream text-2xl"></i>
+            <div>
+              <span class="text-xs uppercase tracking-wider text-brand-cream font-bold block">Horario Regular de Atención</span>
+              <span id="coverage-schedule-text" class="font-display font-extrabold text-base md:text-lg">Jueves a Domingo · 18:30 a 22:30</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6">
+          <div id="coverage-map-card" class="w-full p-4 md:p-6 bg-brand-cream/40 rounded-3xl border-2 border-brand-kyotoBlue vintage-card-shadow">
+            <h3 class="font-display font-black text-xl md:text-2xl text-brand-burgundy mb-2 text-center">
+              Zona de Delivery
+            </h3>
+            <p class="text-base md:text-lg text-brand-kyotoBlue text-center mb-4 font-medium">
+              Envío <strong>GRATIS</strong> dentro de Condominio Ámbar y zona delimitada.
+            </p>
+            <div class="overflow-hidden rounded-2xl border-2 border-brand-kyotoBlue bg-white mb-5">
+              <img
+                id="static-coverage-map-img"
+                src="https://i.postimg.cc/xd84Gqvk/Gemini-Generated-Image-rf9x3trf9x3trf9x.jpg"
+                alt="Mapa de cobertura Tokyo Burgers Condominio Ámbar"
+                class="w-full h-auto object-cover"
+              />
+            </div>
+            <div class="text-center">
+              <a
+                id="google-maps-zone-btn"
+                href="https://maps.app.goo.gl/3LA2DTxEGo75s5hm8?g_st=ic"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-brand-kyotoBlue hover:bg-brand-kyotoBlueDark text-white font-display font-extrabold text-base md:text-lg border-2 border-brand-burgundy vintage-btn-shadow transition"
+              >
+                <i class="fa-solid fa-location-dot text-brand-cream"></i>
+                <span>Abrir en Google Maps</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PREGUNTAS FRECUENTES -->
+  <section id="faqs" class="py-16 sm:py-20 vintage-paper">
+    <div class="max-w-3xl mx-auto px-4 md:px-8">
+      <div class="text-center mb-10">
+        <span class="text-xs font-extrabold uppercase tracking-widest text-brand-burgundy">Todo claro antes de pedir</span>
+        <h2 class="text-2xl md:text-4xl font-bold font-display text-brand-kyotoBlue mt-1">Preguntas Frecuentes</h2>
+      </div>
+      <div id="faqs-list" class="space-y-3.5"></div>
+    </div>
+  </section>
+
+  <!-- FOOTER EDITORIAL -->
+  <footer class="bg-brand-kyotoBlue text-brand-cream border-t-2 border-brand-kyotoBlue py-10">
+    <div class="max-w-6xl mx-auto px-4 md:px-8 flex flex-col sm:flex-row items-center justify-between gap-6 text-center sm:text-left">
+      <div>
+        <div class="flex items-center justify-center sm:justify-start gap-2">
+          <span class="font-display font-black text-xl text-white">Tokyo Burgers</span>
+          <span class="font-jp font-bold text-xs bg-brand-burgundy text-white px-2 py-0.5 rounded">京都</span>
+        </div>
+        <p class="text-base md:text-lg text-brand-cream/85 mt-1">
+          Condominio Ámbar & Delivery a toda Cochabamba, Bolivia · WhatsApp: +591 69551444
+        </p>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <a id="footer-ig-link" href="https://www.instagram.com/tokyo_burgers/" target="_blank" rel="noopener noreferrer" class="text-base font-bold text-white hover:text-brand-cream underline flex items-center gap-1.5">
+          <i class="fa-brands fa-instagram"></i> @tokyo_burgers
+        </a>
+        <a id="footer-tiktok-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-base font-bold text-white hover:text-brand-cream underline items-center gap-1.5">
+          <i class="fa-brands fa-tiktok"></i> TikTok
+        </a>
+        <button onclick="toggleAdminDrawer()" class="px-3.5 py-2 rounded-lg bg-white/10 hover:bg-brand-burgundy text-white text-sm font-bold border border-white/20 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-chart-simple"></i>
+          <span>AutomIA Admin</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- BARRA STICKY MÓVIL -->
+  <div id="mobile-sticky-bar" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-brand-kyotoBlue text-white border-t-2 border-brand-burgundy px-4 py-3 flex items-center justify-between gap-3 shadow-2xl">
+    <div>
+      <span class="text-xs uppercase tracking-wider text-brand-cream font-bold block">Total Pedido</span>
+      <span id="mobile-bar-total" class="font-display font-black text-xl text-white">0 Bs.</span>
+    </div>
+    <button onclick="scrollToOrder()" class="px-5 py-2.5 rounded-xl bg-brand-burgundy text-white font-display font-extrabold text-base border border-white/30 flex items-center gap-2">
+      <span>Ver Pedido</span>
+      <span id="mobile-bar-count" class="bg-brand-cream text-brand-burgundy text-sm font-black px-2.5 py-0.5 rounded-full">0</span>
+    </button>
+  </div>
+
+  <!-- NOTIFICACIÓN TOAST -->
+  <div id="toast-box" class="fixed top-20 right-4 z-50 bg-brand-kyotoBlue text-white border-2 border-brand-cream px-4 py-3 rounded-2xl shadow-xl text-base font-bold flex items-center gap-2.5 opacity-0 pointer-events-none transition-opacity duration-300">
+    <i class="fa-solid fa-circle-check text-brand-cream text-lg"></i>
+    <span id="toast-text">Agregado al pedido</span>
+  </div>
+
+  <!-- DRAWER AUTOMIA ADMIN -->
+  <div id="admin-drawer" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-end">
+    <div class="bg-brand-cream border-l-4 border-brand-burgundy w-full max-w-md h-full overflow-y-auto p-6 flex flex-col justify-between shadow-2xl">
+      <div class="space-y-6">
+        <div class="flex items-center justify-between pb-4 border-b-2 border-brand-kyotoBlue/20">
+          <div>
+            <span class="px-2 py-0.5 rounded bg-brand-kyotoBlue text-white text-xs font-extrabold uppercase tracking-wider">Panel de Control</span>
+            <h3 class="font-display font-black text-2xl text-brand-burgundy mt-1">AutomIA Admin & KPIs</h3>
+          </div>
+          <button onclick="toggleAdminDrawer()" class="w-9 h-9 rounded-xl bg-white border-2 border-brand-kyotoBlue text-brand-kyotoBlue hover:bg-brand-burgundy hover:text-white flex items-center justify-center transition">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div>
+          <p class="text-xs font-extrabold uppercase tracking-wider text-brand-kyotoBlue mb-2.5">Métricas de Conversión</p>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-white border-2 border-brand-kyotoBlue rounded-2xl p-3.5">
+              <span class="text-xs font-bold text-brand-kyotoBlue/70 block">Visitas Landing</span>
+              <span id="kpi-page-views" class="font-display font-black text-2xl text-brand-kyotoBlue">1</span>
+            </div>
+            <div class="bg-white border-2 border-brand-kyotoBlue rounded-2xl p-3.5">
+              <span class="text-xs font-bold text-brand-kyotoBlue/70 block">Interacciones Menú</span>
+              <span id="kpi-menu-clicks" class="font-display font-black text-2xl text-brand-burgundy">0</span>
+            </div>
+            <div class="bg-white border-2 border-brand-kyotoBlue rounded-2xl p-3.5">
+              <span class="text-xs font-bold text-brand-kyotoBlue/70 block">Clics a WhatsApp</span>
+              <span id="kpi-wa-clicks" class="font-display font-black text-2xl text-emerald-700">0</span>
+            </div>
+            <div class="bg-brand-kyotoBlue text-white border-2 border-brand-kyotoBlue rounded-2xl p-3.5">
+              <span class="text-xs font-bold text-brand-cream block">Tasa Conversión</span>
+              <span id="kpi-conv-rate" class="font-display font-black text-2xl text-white">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white border-2 border-brand-kyotoBlue rounded-2xl p-4 space-y-4">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-brand-burgundy">Edición Rápida en Vivo</p>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="admin-price-simple" class="block text-sm font-bold text-brand-kyotoBlue mb-1">Combo Simple (Bs.)</label>
+              <input id="admin-price-simple" type="number" value="30" class="w-full bg-brand-cream/50 border-2 border-brand-kyotoBlue/40 rounded-xl px-3 py-2 text-base font-bold text-brand-kyotoBlue" />
+            </div>
+            <div>
+              <label for="admin-price-duo" class="block text-sm font-bold text-brand-kyotoBlue mb-1">Combo Dúo (Bs.)</label>
+              <input id="admin-price-duo" type="number" value="50" class="w-full bg-brand-cream/50 border-2 border-brand-kyotoBlue/40 rounded-xl px-3 py-2 text-base font-bold text-brand-kyotoBlue" />
+            </div>
+          </div>
+          <div>
+            <label for="admin-free-zone-text" class="block text-sm font-bold text-brand-kyotoBlue mb-1">Texto Zona Delivery Gratis</label>
+            <input id="admin-free-zone-text" type="text" value="Condominio Ámbar (Envío GRATIS)" class="w-full bg-brand-cream/50 border-2 border-brand-kyotoBlue/40 rounded-xl px-3 py-2 text-sm font-bold text-brand-kyotoBlue" />
+          </div>
+          <button onclick="applyAdminChanges()" class="w-full py-2.5 rounded-xl bg-brand-burgundy hover:bg-brand-burgundyDark text-white font-bold text-sm uppercase tracking-wider border-2 border-brand-kyotoBlue transition">
+            Aplicar Cambios en Vivo
+          </button>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-brand-kyotoBlue/20 flex items-center justify-between">
+        <button onclick="resetSessionKPIs()" class="text-sm font-bold text-brand-kyotoBlue/70 hover:text-brand-burgundy underline">
+          Reiniciar KPIs
+        </button>
+        <button onclick="toggleAdminDrawer()" class="px-5 py-2 rounded-xl bg-brand-kyotoBlue text-white text-sm font-bold">
+          Listo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTÓN FLOTANTE WHATSAPP -->
+  <div class="fixed bottom-6 right-6 z-50 flex items-center gap-3 group">
+    <div class="hidden sm:flex items-center bg-white border-2 border-[#1B365D] text-[#1B365D] text-xs font-bold px-3.5 py-2 rounded-2xl shadow-lg opacity-90 group-hover:opacity-100 transition-all">
+      <span>¿Dudas con tu pedido? ¡Escríbenos! 🐊</span>
+    </div>
+    <a 
+      href="https://wa.me/59169551444?text=%C2%A1Hola%20Tokyo%20Burgers!%20%F0%9F%A4%8A%F0%9F%8D%94%20Tengo%20una%20consulta." 
+      target="_blank" 
+      rel="noopener noreferrer"
+      aria-label="Contactar por WhatsApp"
+      class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#25D366] hover:bg-[#20ba5a] text-white flex items-center justify-center text-3xl sm:text-4xl border-2 border-[#1B365D] shadow-2xl hover:scale-110 active:scale-95 transition-all duration-200"
+    >
+      <i class="fa-brands fa-whatsapp"></i>
+    </a>
+  </div>
+
+  <!-- SCRIPT LOGIC -->
+  <script>
+    let orderCart = {};
+    let deliveryLeafletMap = null;
+    let deliveryPinMarker = null;
+    let selectedClientCoords = null;
+    let isPinInsideFreeRadius = false;
+
+    const STORAGE_KPI_KEY = 'automia_tokyo_burguers_kpis_v2';
+    let kpiState = JSON.parse(localStorage.getItem(STORAGE_KPI_KEY)) || {
+      views: 0,
+      menuClicks: 0,
+      waClicks: 0
+    };
+
+    function getAllCatalogItems() {
+      return [...CONFIG.activeProducts, ...(CONFIG.extraSauces || [])];
+    }
+
+    function persistKPIs() {
+      localStorage.setItem(STORAGE_KPI_KEY, JSON.stringify(kpiState));
+      const convRate = kpiState.views > 0
+        ? Math.round((kpiState.waClicks / kpiState.views) * 100)
+        : 0;
+      document.getElementById('kpi-page-views').textContent = kpiState.views;
+      document.getElementById('kpi-menu-clicks').textContent = kpiState.menuClicks;
+      document.getElementById('kpi-wa-clicks').textContent = kpiState.waClicks;
+      document.getElementById('kpi-conv-rate').textContent = `${convRate}%`;
+    }
+
+    function getCocoLogoSVG(compact = false) {
+      if (compact) {
+        return `
+          <svg viewBox="0 0 100 100" class="w-10 h-10" xmlns="http://www.w3.org/2000/svg">
+            <rect width="100" height="100" rx="16" fill="#F5E6CA" />
+            <path d="M32 34 C25 34 23 24 31 22 C33 14 47 14 49 22 C57 24 55 34 48 34 Z" fill="#FFFFFF" stroke="#800020" stroke-width="3.5"/>
+            <rect x="33" y="33" width="14" height="7" fill="#F5E6CA" stroke="#800020" stroke-width="3"/>
+            <path d="M30 42 Q45 38 68 44 Q74 48 68 53 L46 53 Q55 58 65 56 Q62 63 45 62 Q30 61 30 42 Z" fill="#F5E6CA" stroke="#800020" stroke-width="3.5" stroke-linejoin="round"/>
+            <circle cx="40" cy="43" r="2.2" fill="#800020"/>
+            <path d="M24 72 C24 62 76 62 76 72 Z" fill="#F5E6CA" stroke="#800020" stroke-width="3.5"/>
+            <rect x="22" y="75" width="56" height="6" rx="3" fill="#800020" />
+            <path d="M25 84 L75 84 C75 90 25 90 25 84 Z" fill="#F5E6CA" stroke="#800020" stroke-width="3.5"/>
+          </svg>
+        `;
+      }
+      return `
+        <svg viewBox="0 0 360 270" class="w-full max-w-[290px] h-auto mx-auto" xmlns="http://www.w3.org/2000/svg">
+          <rect width="360" height="270" rx="20" fill="#F5E6CA" />
+          <path d="M98 66 C84 66 80 46 95 42 C99 27 125 27 129 42 C144 46 140 66 126 66 Z" fill="#F5E6CA" stroke="#800020" stroke-width="4" stroke-linejoin="round" />
+          <rect x="100" y="64" width="24" height="12" fill="#F5E6CA" stroke="#800020" stroke-width="3.5"/>
+          <text x="112" y="73" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="8" fill="#1B365D">&gt;&lt;</text>
+          <path d="M95 82 Q120 75 156 84 Q165 90 156 98 L122 98 Q138 106 153 103 Q148 114 120 113 Q95 112 95 82 Z" fill="#F5E6CA" stroke="#800020" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M122 98 Q136 105 151 102 Q145 110 122 109 Z" fill="#800020"/>
+          <circle cx="111" cy="83" r="3" fill="#800020"/>
+          <circle cx="121" cy="83" r="3" fill="#800020"/>
+          <path d="M96 113 L128 113 L134 156 L92 156 Z" fill="#F5E6CA" stroke="#800020" stroke-width="4" stroke-linejoin="round" />
+          <path d="M92 142 Q72 156 68 134 Q66 158 92 162" fill="#F5E6CA" stroke="#800020" stroke-width="4" stroke-linecap="round" />
+          <path d="M124 122 L152 126" stroke="#800020" stroke-width="4" stroke-linecap="round" />
+          <path d="M124 138 L152 140" stroke="#800020" stroke-width="4" stroke-linecap="round" />
+          <path d="M148 106 C148 70 256 70 256 106 Z" fill="#F5E6CA" stroke="#800020" stroke-width="4.5" stroke-linejoin="round" />
+          <circle cx="195" cy="84" r="2.2" fill="#800020"/>
+          <circle cx="206" cy="82" r="2.2" fill="#800020"/>
+          <circle cx="201" cy="90" r="2.2" fill="#800020"/>
+          <ellipse cx="182" cy="93" rx="4" ry="1.8" fill="#800020"/>
+          <ellipse cx="220" cy="92" rx="4" ry="1.8" fill="#800020"/>
+          <path d="M145 112 Q158 118 170 112 Q184 118 198 112 Q212 118 226 112 Q240 118 258 112" fill="none" stroke="#800020" stroke-width="4" stroke-linecap="round" />
+          <rect x="146" y="120" width="112" height="11" rx="5" fill="#F5E6CA" stroke="#800020" stroke-width="4"/>
+          <polygon points="184,125 222,125 203,139" fill="#F5E6CA" stroke="#800020" stroke-width="3.5" stroke-linejoin="round" />
+          <path d="M148 144 L256 144 C256 162 148 162 148 144 Z" fill="#F5E6CA" stroke="#800020" stroke-width="4.5" stroke-linejoin="round" />
+          <g transform="translate(222, 162)">
+            <path d="M8 14 Q28 8 48 14 L42 20 L14 20 Z" fill="#1B365D" stroke="#800020" stroke-width="2.5"/>
+            <path d="M2 26 Q28 19 54 26 L48 33 L8 33 Z" fill="#1B365D" stroke="#800020" stroke-width="2.5"/>
+            <rect x="12" y="33" width="32" height="12" fill="#F5E6CA" stroke="#800020" stroke-width="2.5"/>
+            <line x1="20" y1="33" x2="20" y2="45" stroke="#800020" stroke-width="2"/>
+            <line x1="28" y1="33" x2="28" y2="45" stroke="#800020" stroke-width="2"/>
+            <line x1="36" y1="33" x2="36" y2="45" stroke="#800020" stroke-width="2"/>
+          </g>
+          <text x="155" y="210" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="900" font-style="italic" font-size="44" fill="#800020">Tokyo</text>
+          <text x="180" y="242" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="900" font-size="29" letter-spacing="2" fill="#800020">BURGERS</text>
+        </svg>
+      `;
+    }
+
+    function initTokyoBurgers() {
+      kpiState.views += 1;
+      persistKPIs();
+
+      document.getElementById('top-promo-banner').textContent = CONFIG.promoBanner;
+      document.getElementById('header-brand-name').textContent = CONFIG.brandName;
+      document.getElementById('hero-schedule-badge').textContent = CONFIG.schedule;
+      document.getElementById('coverage-schedule-text').textContent = CONFIG.schedule;
+
+      renderLogos();
+
+      document.getElementById('nav-ig-link').href = CONFIG.instagramUrl;
+      document.getElementById('footer-ig-link').href = CONFIG.instagramUrl;
+
+      const navTikTok = document.getElementById('nav-tiktok-link');
+      const footerTikTok = document.getElementById('footer-tiktok-link');
+      if (CONFIG.tiktokUrl && CONFIG.tiktokUrl.trim() !== "") {
+        navTikTok.href = CONFIG.tiktokUrl;
+        navTikTok.classList.remove('hidden');
+        navTikTok.classList.add('flex');
+        footerTikTok.href = CONFIG.tiktokUrl;
+        footerTikTok.classList.remove('hidden');
+        footerTikTok.classList.add('flex');
+      }
+
+      if (CONFIG.coverageMapUrl && CONFIG.coverageMapUrl.trim() !== "") {
+        document.getElementById('static-coverage-map-img').src = CONFIG.coverageMapUrl;
+      }
+      if (CONFIG.googleMapsLink && CONFIG.googleMapsLink.trim() !== "") {
+        document.getElementById('google-maps-zone-btn').href = CONFIG.googleMapsLink;
+      }
+
+      // Inicializar espacio de video dinámico si tiene link
+      initPromoVideo();
+
+      renderActiveProducts();
+      renderExtraSauces();
+      renderMysterySlots();
+      renderFAQs();
+      toggleCamposDireccion();
+      updateOrderUI();
+    }
+
+    function initPromoVideo() {
+      const section = document.getElementById('promo-video-section');
+      const player = document.getElementById('promo-video-player');
+      if (CONFIG.promoVideoUrl && CONFIG.promoVideoUrl.trim() !== "") {
+        player.src = CONFIG.promoVideoUrl.trim();
+        section.classList.remove('hidden');
+      } else {
+        section.classList.add('hidden');
+      }
+    }
+
+    function renderLogos() {
+      const headerSlot = document.getElementById('header-logo-slot');
+      const heroSlot = document.getElementById('hero-logo-showcase');
+
+      if (CONFIG.logoUrl && CONFIG.logoUrl.trim() !== "") {
+        headerSlot.innerHTML = `<img src="${CONFIG.logoUrl}" alt="${CONFIG.brandName}" onerror="this.parentElement.innerHTML=getCocoLogoSVG(true)" class="h-10 md:h-14 w-auto object-contain rounded-lg" />`;
+      } else {
+        headerSlot.innerHTML = getCocoLogoSVG(true);
+      }
+
+      if (CONFIG.heroProductImg && CONFIG.heroProductImg.trim() !== "") {
+        heroSlot.innerHTML = `<img src="${CONFIG.heroProductImg}" alt="Combo Kyoto Edición Lanzamiento" class="w-full aspect-[4/3] object-cover rounded-xl border-2 border-brand-kyotoBlue shadow-sm" />`;
+      } else {
+        heroSlot.innerHTML = getCocoLogoSVG(false);
+      }
+    }
+
+    function renderActiveProducts() {
+      const grid = document.getElementById('active-products-grid');
+      grid.innerHTML = '';
+
+      CONFIG.activeProducts.forEach(item => {
+        const qty = orderCart[item.id] || 0;
+        const card = document.createElement('div');
+        card.className = 'bg-white border-2 border-brand-kyotoBlue rounded-3xl overflow-hidden vintage-card-shadow flex flex-col justify-between transition hover:-translate-y-0.5';
+
+        card.innerHTML = `
+          <div>
+            <div class="relative aspect-[4/3] w-full bg-brand-cream overflow-hidden border-b-2 border-brand-kyotoBlue">
+              <img
+                src="${item.image}"
+                alt="${item.name}"
+                onerror="this.src='https://placehold.co/800x600/F5E6CA/800020?text=${encodeURIComponent(item.name)}'"
+                class="aspect-[4/3] w-full object-cover"
+              />
+              <span class="absolute top-3 left-3 bg-brand-burgundy text-white font-display font-extrabold text-xs uppercase tracking-wider px-3 py-1 rounded-full border border-white shadow">
+                ${item.tag}
+              </span>
+              <span class="absolute bottom-3 right-3 bg-brand-cream text-brand-kyotoBlue font-extrabold text-xs sm:text-sm px-3 py-1 rounded-xl border-2 border-brand-kyotoBlue shadow-sm">
+                ${item.portionNote}
+              </span>
+            </div>
+
+            <div class="p-5">
+              <div class="flex items-start justify-between gap-3 mb-2">
+                <h3 class="font-display font-black text-xl sm:text-2xl text-brand-kyotoBlue leading-tight">${item.name}</h3>
+                <span class="font-display font-black text-2xl text-brand-burgundy whitespace-nowrap">${item.price} ${CONFIG.currency}</span>
+              </div>
+              <p class="text-base md:text-lg text-brand-kyotoBlue/85 font-medium leading-relaxed">
+                ${item.description}
+              </p>
+            </div>
+          </div>
+
+          <div class="px-5 pb-5 pt-1">
+            ${qty === 0 ? `
+              <button onclick="addProduct('${item.id}')" class="w-full py-3.5 rounded-2xl bg-brand-burgundy hover:bg-brand-burgundyDark text-white font-display font-extrabold text-base border-2 border-brand-kyotoBlue vintage-btn-shadow flex items-center justify-center gap-2">
+                <i class="fa-solid fa-plus"></i>
+                <span>Agregar al Pedido (${item.price} ${CONFIG.currency})</span>
+              </button>
+            ` : `
+              <div class="flex items-center justify-between bg-brand-cream border-2 border-brand-burgundy rounded-2xl p-1.5">
+                <button onclick="removeProduct('${item.id}')" aria-label="Quitar uno" class="w-11 h-11 rounded-xl bg-white hover:bg-brand-burgundy text-brand-kyotoBlue hover:text-white border-2 border-brand-kyotoBlue font-black flex items-center justify-center transition">
+                  <i class="fa-solid fa-minus"></i>
+                </button>
+                <div class="text-center">
+                  <span class="font-display font-black text-base text-brand-kyotoBlue block leading-none">${qty} ${qty === 1 ? 'Combo' : 'Combos'}</span>
+                  <span class="text-xs font-bold text-brand-burgundy">${qty * item.price} ${CONFIG.currency}</span>
+                </div>
+                <button onclick="addProduct('${item.id}')" aria-label="Agregar uno más" class="w-11 h-11 rounded-xl bg-brand-burgundy hover:bg-brand-burgundyDark text-white border-2 border-brand-kyotoBlue font-black flex items-center justify-center transition">
+                  <i class="fa-solid fa-plus"></i>
+                </button>
+              </div>
+            `}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function renderExtraSauces() {
+      const section = document.getElementById('extra-sauces-section');
+      const grid = document.getElementById('extra-sauces-grid');
+
+      if (!CONFIG.extraSauces || CONFIG.extraSauces.length === 0) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      section.classList.remove('hidden');
+      grid.innerHTML = '';
+
+      CONFIG.extraSauces.forEach(sauce => {
+        const qty = orderCart[sauce.id] || 0;
+        const card = document.createElement('div');
+        card.className = 'bg-white border-2 border-brand-kyotoBlue rounded-2xl p-4 vintage-card-shadow flex items-center justify-between gap-3';
+        card.innerHTML = `
+          <div>
+            <h4 class="font-display font-black text-base md:text-lg text-brand-kyotoBlue leading-tight">${sauce.name}</h4>
+            <span class="text-sm font-extrabold text-brand-burgundy">+ ${sauce.price} ${CONFIG.currency}</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${qty > 0 ? `
+              <button onclick="removeProduct('${sauce.id}')" class="w-9 h-9 rounded-lg bg-brand-cream border-2 border-brand-kyotoBlue text-brand-kyotoBlue hover:bg-brand-burgundy hover:text-white font-black flex items-center justify-center transition">
+                <i class="fa-solid fa-minus text-xs"></i>
+              </button>
+              <span class="font-display font-black text-base text-brand-kyotoBlue w-5 text-center">${qty}</span>
+            ` : ''}
+            <button onclick="addProduct('${sauce.id}')" class="px-3.5 py-2 rounded-xl bg-brand-burgundy hover:bg-brand-burgundyDark text-white font-bold text-sm border-2 border-brand-kyotoBlue transition">
+              + Agregar
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function renderMysterySlots() {
+      const grid = document.getElementById('mystery-slots-grid');
+      grid.innerHTML = '';
+
+      CONFIG.mysterySlots.forEach(slot => {
+        const card = document.createElement('div');
+        card.className = 'bg-brand-cream/60 border-2 border-dashed border-brand-kyotoBlue rounded-2xl p-4 flex flex-col justify-between opacity-90 select-none';
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-brand-kyotoBlue/70">${slot.code}</span>
+              <span class="w-8 h-8 rounded-full bg-brand-kyotoBlue text-brand-cream font-display font-black text-base flex items-center justify-center">?</span>
+            </div>
+            <h4 class="font-display font-black text-lg text-brand-kyotoBlue mb-1">${slot.title}</h4>
+            <p class="text-base md:text-lg text-brand-kyotoBlue/80 leading-relaxed mb-3">${slot.description}</p>
+          </div>
+          <div class="pt-2 border-t border-brand-kyotoBlue/20">
+            <span class="inline-block text-xs font-extrabold text-brand-burgundy">
+              <i class="fa-solid fa-lock mr-1"></i> ${slot.subtitle}
+            </span>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function renderFAQs() {
+      const container = document.getElementById('faqs-list');
+      container.innerHTML = '';
+
+      CONFIG.faqs.forEach((faq, idx) => {
+        const box = document.createElement('div');
+        box.className = 'bg-white border-2 border-brand-kyotoBlue rounded-2xl overflow-hidden vintage-card-shadow';
+        box.innerHTML = `
+          <button onclick="toggleFaqItem(${idx})" class="w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-brand-cream/40 transition">
+            <span class="font-display font-extrabold text-base md:text-lg text-brand-kyotoBlue">${faq.question}</span>
+            <i id="faq-chevron-${idx}" class="fa-solid fa-chevron-down text-brand-burgundy text-sm transition-transform duration-200"></i>
+          </button>
+          <div id="faq-body-${idx}" class="hidden px-5 pb-4 pt-3 text-base md:text-lg text-brand-kyotoBlue/85 font-medium leading-relaxed border-t-2 border-brand-cream">
+            ${faq.answer}
+          </div>
+        `;
+        container.appendChild(box);
+      });
+    }
+
+    function toggleFaqItem(idx) {
+      const body = document.getElementById(`faq-body-${idx}`);
+      const icon = document.getElementById(`faq-chevron-${idx}`);
+      body.classList.toggle('hidden');
+      icon.classList.toggle('rotate-180');
+    }
+
+    function toggleMobileMenu() {
+      const menu = document.getElementById('mobile-menu-drawer');
+      menu.classList.toggle('hidden');
+      menu.classList.toggle('flex');
+    }
+
+    function toggleCamposDireccion() {
+      const zona = document.getElementById('zona-entrega').value;
+      const camposAmbar = document.getElementById('campos-ambar');
+      const camposExternos = document.getElementById('campos-externos');
+
+      if (zona === 'ambar') {
+        camposAmbar.classList.remove('hidden');
+        camposExternos.classList.add('hidden');
+      } else {
+        camposAmbar.classList.add('hidden');
+        camposExternos.classList.remove('hidden');
+        setTimeout(() => {
+          initPedidosYaMap();
+        }, 120);
+      }
+
+      updateOrderUI();
+    }
+
+    // Inicializar Mapa Interactivo tipo PedidosYa (Leaflet + Radio Verde Gratis + GPS)
+    function initPedidosYaMap() {
+      const centerLat = CONFIG.ambarCoords.lat;
+      const centerLng = CONFIG.ambarCoords.lng;
+      const freeRadius = CONFIG.ambarCoords.freeRadiusMeters;
+
+      if (!deliveryLeafletMap) {
+        deliveryLeafletMap = L.map('pedidosya-map').setView([centerLat, centerLng], 15);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap'
+        }).addTo(deliveryLeafletMap);
+
+        // Polígono / Radio Verde de Envío GRATIS alrededor de Condominio Ámbar
+        L.circle([centerLat, centerLng], {
+          color: '#15803d',
+          fillColor: '#22c55e',
+          fillOpacity: 0.22,
+          weight: 2.5,
+          radius: freeRadius
+        }).addTo(deliveryLeafletMap).bindPopup('<b>Zona Envío GRATIS</b><br>Condominio Ámbar y alrededores');
+
+        // Pin arrastrable del cliente
+        deliveryPinMarker = L.marker([centerLat, centerLng], { draggable: true }).addTo(deliveryLeafletMap);
+        deliveryPinMarker.bindPopup('📍 Arrastra el pin hasta tu puerta').openPopup();
+
+        deliveryPinMarker.on('dragend', function () {
+          const pos = deliveryPinMarker.getLatLng();
+          updateSelectedPinCoords(pos.lat, pos.lng);
+        });
+
+        deliveryLeafletMap.on('click', function (e) {
+          deliveryPinMarker.setLatLng(e.latlng);
+          updateSelectedPinCoords(e.latlng.lat, e.latlng.lng);
+        });
+
+        // Intentar centrar automáticamente en la ubicación GPS actual del cliente
+        locateClientGPS(true);
+      } else {
+        deliveryLeafletMap.invalidateSize();
+      }
+    }
+
+    function locateClientGPS(silent = false) {
+      if (!navigator.geolocation) {
+        if (!silent) triggerToast("Tu navegador no soporta GPS automático");
+        return;
+      }
+
+      if (!silent) triggerToast("Obteniendo tu ubicación GPS... 🛰️");
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+          if (deliveryLeafletMap && deliveryPinMarker) {
+            deliveryLeafletMap.setView([lat, lng], 16);
+            deliveryPinMarker.setLatLng([lat, lng]);
+            updateSelectedPinCoords(lat, lng);
+            if (!silent) triggerToast("📍 Ubicación GPS fijada en el mapa");
+          }
+        },
+        () => {
+          updateSelectedPinCoords(CONFIG.ambarCoords.lat, CONFIG.ambarCoords.lng);
+          if (!silent) triggerToast("Activa tu GPS o mueve el pin manualmente en el mapa");
+        },
+        { enableHighAccuracy: true, timeout: 7000 }
+      );
+    }
+
+    function updateSelectedPinCoords(lat, lng) {
+      selectedClientCoords = { lat, lng };
+      const ambarLatLng = L.latLng(CONFIG.ambarCoords.lat, CONFIG.ambarCoords.lng);
+      const clientLatLng = L.latLng(lat, lng);
+      const distanceMeters = ambarLatLng.distanceTo(clientLatLng);
+
+      isPinInsideFreeRadius = distanceMeters <= CONFIG.ambarCoords.freeRadiusMeters;
+
+      const statusBadge = document.getElementById('map-zone-status-badge');
+      if (isPinInsideFreeRadius) {
+        statusBadge.className = 'text-xs font-extrabold px-3 py-2 rounded-xl bg-emerald-100 text-emerald-900 border border-emerald-400 leading-snug';
+        statusBadge.innerHTML = '✅ ¡Tu pin cayó dentro de la zona verde! Tu envío es <strong>GRATIS (0 Bs.)</strong>.';
+      } else {
+        statusBadge.className = 'text-xs font-bold px-3 py-2 rounded-xl bg-amber-100 text-amber-900 border border-amber-300 leading-snug';
+        statusBadge.innerHTML = '🛵 Pin fuera del radio verde. Enviaremos tu enlace GPS exacto para cotizar el delivery por WhatsApp.';
+      }
+      updateOrderUI();
+    }
+
+    function obtenerTextoDireccionWhatsApp() {
+      const zona = document.getElementById('zona-entrega').value;
+      if (zona === 'ambar') {
+        const depto = document.getElementById('torre-depto').value.trim() || 'No especificado';
+        return `*Zona:* Condominio Ámbar (Envío GRATIS)\n• *Bloque y N° de Departamento:* ${depto}`;
+      } else {
+        const calle = document.getElementById('dir-calle').value.trim() || 'No especificada';
+        const numero = document.getElementById('dir-numero').value.trim() || 'S/N';
+        const ref = document.getElementById('dir-referencia').value.trim() || 'Sin referencia';
+        const zonaLabel = isPinInsideFreeRadius
+          ? 'Dentro de Radio Verde Ámbar (Envío GRATIS)'
+          : 'Otra ubicación en Cochabamba (Envío a cotizar)';
+        const mapsLine = selectedClientCoords
+          ? `\n• *Ubicación GPS:* https://maps.google.com/?q=${selectedClientCoords.lat.toFixed(6)},${selectedClientCoords.lng.toFixed(6)}`
+          : '';
+        return `*Zona:* ${zonaLabel}\n• *Calle / Av:* ${calle}\n• *N° Casa / Edificio / Piso:* ${numero}\n• *Referencias:* ${ref}${mapsLine}`;
+      }
+    }
+
+    function addProduct(productId) {
+      orderCart[productId] = (orderCart[productId] || 0) + 1;
+      kpiState.menuClicks += 1;
+      persistKPIs();
+
+      const item = getAllCatalogItems().find(p => p.id === productId);
+      if (item) {
+        triggerToast(`Agregado: ${item.name}`);
+      }
+
+      renderActiveProducts();
+      renderExtraSauces();
+      updateOrderUI();
+    }
+
+    function removeProduct(productId) {
+      if (!orderCart[productId]) return;
+      orderCart[productId] -= 1;
+      if (orderCart[productId] <= 0) {
+        delete orderCart[productId];
+      }
+      renderActiveProducts();
+      renderExtraSauces();
+      updateOrderUI();
+    }
+
+    function deleteProductLine(productId) {
+      if (!orderCart[productId]) return;
+      delete orderCart[productId];
+      renderActiveProducts();
+      renderExtraSauces();
+      updateOrderUI();
+      triggerToast("Combo eliminado del pedido");
+    }
+
+    function clearOrder() {
+      orderCart = {};
+      renderActiveProducts();
+      renderExtraSauces();
+      updateOrderUI();
+      triggerToast("Pedido reiniciado");
+    }
+
+    function addSimpleAndScrollToOrder() {
+      addProduct('kyoto-simple');
+      scrollToOrder();
+    }
+
+    function handlePromoBannerClick() {
+      addProduct('kyoto-duo');
+      scrollToOrder();
+      triggerToast("¡Combo Dúo agregado! 🍔🔥");
+    }
+
+    function scrollToCatalog() {
+      document.getElementById('catalogo').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function scrollToCoverageMap() {
+      document.getElementById('coverage-map-card').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function updateOrderUI() {
+      const listEl = document.getElementById('order-items-list');
+      const totalEl = document.getElementById('checkout-total-price');
+      const headerBadge = document.getElementById('header-cart-badge');
+      const mobileTotal = document.getElementById('mobile-bar-total');
+      const mobileCount = document.getElementById('mobile-bar-count');
+      const shippingLabel = document.getElementById('checkout-shipping-label');
+
+      const zoneKey = document.getElementById('zona-entrega').value;
+      if (zoneKey === 'ambar' || isPinInsideFreeRadius) {
+        shippingLabel.textContent = 'GRATIS (20-25 min)';
+        shippingLabel.className = 'px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold';
+      } else {
+        shippingLabel.textContent = 'A cotizar por WhatsApp (30-45 min)';
+        shippingLabel.className = 'px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-extrabold';
+      }
+
+      const allItems = getAllCatalogItems();
+      const entries = Object.entries(orderCart);
+      let totalCount = 0;
+      let totalBs = 0;
+
+      if (entries.length === 0) {
+        const simpleProd = CONFIG.activeProducts.find(p => p.id === 'kyoto-simple');
+        const duoProd = CONFIG.activeProducts.find(p => p.id === 'kyoto-duo');
+        const simpleThumb = (simpleProd && (simpleProd.cartThumbUrl || simpleProd.image)) || '';
+        const duoThumb = (duoProd && (duoProd.cartThumbUrl || duoProd.image)) || '';
+
+        listEl.innerHTML = `
+          <div class="text-center py-3.5 px-3 bg-brand-cream/40 rounded-2xl border border-dashed border-brand-kyotoBlue/40 space-y-3">
+            <p class="text-sm font-bold text-brand-kyotoBlue">Tu bolsa está vacía 🍔 Elige tu combo rápido:</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="addProduct('kyoto-simple')" class="group bg-white hover:bg-brand-burgundy text-brand-kyotoBlue hover:text-white rounded-2xl p-2 border-2 border-brand-kyotoBlue shadow transition flex flex-col items-center text-center">
+                <img src="${simpleThumb}" alt="Combo Simple" class="w-full aspect-[4/3] object-cover rounded-xl mb-1.5 border border-brand-kyotoBlue/20" />
+                <span class="font-display font-black text-xs leading-tight">+ Simple</span>
+                <span class="text-xs font-extrabold text-brand-burgundy group-hover:text-brand-cream">30 Bs</span>
+              </button>
+              <button onclick="addProduct('kyoto-duo')" class="group bg-white hover:bg-brand-kyotoBlue text-brand-kyotoBlue hover:text-white rounded-2xl p-2 border-2 border-brand-burgundy shadow transition flex flex-col items-center text-center">
+                <img src="${duoThumb}" alt="Combo Dúo" class="w-full aspect-[4/3] object-cover rounded-xl mb-1.5 border border-brand-kyotoBlue/20" />
+                <span class="font-display font-black text-xs leading-tight">+ Dúo</span>
+                <span class="text-xs font-extrabold text-brand-burgundy group-hover:text-brand-cream">50 Bs</span>
+              </button>
+            </div>
+          </div>
+        `;
+        totalEl.textContent = `0 ${CONFIG.currency}`;
+        mobileTotal.textContent = `0 ${CONFIG.currency}`;
+        headerBadge.textContent = '0';
+        mobileCount.textContent = '0';
+        return;
+      }
+
+      listEl.innerHTML = '';
+      entries.forEach(([id, qty]) => {
+        const product = allItems.find(p => p.id === id);
+        if (!product) return;
+        const sub = product.price * qty;
+        totalCount += qty;
+        totalBs += sub;
+        const thumbSrc = (product.cartThumbUrl && product.cartThumbUrl.trim() !== "")
+          ? product.cartThumbUrl
+          : product.image;
+
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2.5 bg-brand-cream/60 border border-brand-kyotoBlue/30 rounded-2xl p-2.5';
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img src="${thumbSrc}" alt="${product.name}" class="w-12 h-12 rounded-xl object-cover border border-brand-kyotoBlue/30 shrink-0 bg-white" />
+            <div class="min-w-0">
+              <p class="text-sm font-extrabold text-brand-kyotoBlue truncate">${product.name}</p>
+              <p class="text-xs font-bold text-brand-burgundy">${qty} x ${product.price} ${CONFIG.currency} = ${sub} ${CONFIG.currency}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="removeProduct('${id}')" aria-label="Restar" class="w-7 h-7 rounded-lg bg-white border border-brand-kyotoBlue text-brand-kyotoBlue hover:bg-brand-burgundy hover:text-white text-xs flex items-center justify-center transition">
+              <i class="fa-solid fa-minus"></i>
+            </button>
+            <span class="text-sm font-black w-5 text-center text-brand-kyotoBlue">${qty}</span>
+            <button onclick="addProduct('${id}')" aria-label="Sumar" class="w-7 h-7 rounded-lg bg-brand-burgundy text-white text-xs flex items-center justify-center transition">
+              <i class="fa-solid fa-plus"></i>
+            </button>
+            <button onclick="deleteProductLine('${id}')" aria-label="Eliminar combo" class="w-7 h-7 ml-0.5 rounded-lg bg-red-100 hover:bg-red-600 text-red-700 hover:text-white text-xs flex items-center justify-center transition" title="Eliminar">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+
+      totalEl.textContent = `${totalBs} ${CONFIG.currency}`;
+      mobileTotal.textContent = `${totalBs} ${CONFIG.currency}`;
+      headerBadge.textContent = totalCount;
+      mobileCount.textContent = totalCount;
+    }
+
+    function submitOrderToWhatsApp() {
+      const entries = Object.entries(orderCart);
+      if (entries.length === 0) {
+        triggerToast("Selecciona al menos 1 Combo Kyoto antes de enviar");
+        document.getElementById('catalogo').scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+
+      const allItems = getAllCatalogItems();
+      const zoneKey = document.getElementById('zona-entrega').value;
+      const zoneObj = CONFIG.deliveryZones[zoneKey] || CONFIG.deliveryZones.ambar;
+      const customerName = document.getElementById('input-customer-name').value.trim() || "Cliente";
+      const direccionFormateada = obtenerTextoDireccionWhatsApp();
+      const payment = document.getElementById('input-payment-method').value;
+      const notes = document.getElementById('input-order-notes').value.trim();
+
+      let totalBs = 0;
+      let detailLines = "";
+
+      entries.forEach(([id, qty]) => {
+        const item = allItems.find(p => p.id === id);
+        if (!item) return;
+        const sub = item.price * qty;
+        totalBs += sub;
+        detailLines += `• ${qty}x ${item.name} — *${sub} ${CONFIG.currency}*\n`;
+      });
+
+      const effectiveCostText = (zoneKey === 'ambar' || isPinInsideFreeRadius) ? 'GRATIS' : zoneObj.costText;
+      const effectiveTimeText = (zoneKey === 'ambar' || isPinInsideFreeRadius) ? '20 - 25 min' : zoneObj.time;
+
+      let msg = `🐊 *NUEVO PEDIDO ${CONFIG.brandName.toUpperCase()} (京都)*\n\n`;
+      msg += `✍️ *Nombre:* ${customerName}\n`;
+      msg += `${direccionFormateada}\n`;
+      msg += `💳 *Método de Pago:* ${payment}\n`;
+      if (notes) msg += `📝 *Nota especial:* ${notes}\n`;
+      msg += `\n🍔 *DETALLE DEL PEDIDO:*\n${detailLines}`;
+      msg += `\n🚚 *Delivery:* ${effectiveCostText} (${effectiveTimeText})\n`;
+      msg += `*TOTAL PEDIDO: ${totalBs} ${CONFIG.currency}*\n\n`;
+      msg += `🐊 Confirmo mi combo Tokyo Burger 🍔🔥`;
+
+      kpiState.waClicks += 1;
+      persistKPIs();
+
+      const waLink = `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(msg)}`;
+      window.open(waLink, '_blank');
+    }
+
+    function quickWhatsAppConsult() {
+      kpiState.waClicks += 1;
+      persistKPIs();
+      const msg = `🐊 ¡Hola ${CONFIG.brandName}! Quisiera hacer una consulta.`;
+      window.open(`https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function scrollToOrder() {
+      document.getElementById('order-checkout-box').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    let toastTimer;
+    function triggerToast(text) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-text').textContent = text;
+      box.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    function toggleAdminDrawer() {
+      const drawer = document.getElementById('admin-drawer');
+      if (drawer.classList.contains('hidden')) {
+        const clave = prompt("🔒 Acceso Restringido AutomIA Admin.\nIngresa la contraseña de administrador:");
+        if (clave !== "tokyo2026") {
+          if (clave !== null) {
+            triggerToast("❌ Contraseña incorrecta. Acceso denegado.");
+          }
+          return;
+        }
+      }
+      drawer.classList.toggle('hidden');
+      drawer.classList.toggle('flex');
+    }
+
+    function applyAdminChanges() {
+      const newSimple = parseFloat(document.getElementById('admin-price-simple').value);
+      const newDuo = parseFloat(document.getElementById('admin-price-duo').value);
+      const newZoneText = document.getElementById('admin-free-zone-text').value.trim();
+
+      if (!isNaN(newSimple) && newSimple > 0) {
+        const simpleItem = CONFIG.activeProducts.find(p => p.id === 'kyoto-simple');
+        if (simpleItem) simpleItem.price = newSimple;
+      }
+      if (!isNaN(newDuo) && newDuo > 0) {
+        const duoItem = CONFIG.activeProducts.find(p => p.id === 'kyoto-duo');
+        if (duoItem) duoItem.price = newDuo;
+      }
+      if (newZoneText) {
+        CONFIG.deliveryZones.ambar.label = newZoneText;
+        const selectEl = document.getElementById('zona-entrega');
+        if (selectEl && selectEl.options[0]) {
+          selectEl.options[0].text = newZoneText;
+        }
+      }
+      renderActiveProducts();
+      updateOrderUI();
+      triggerToast("Cambios aplicados en vivo");
+    }
+
+    function resetSessionKPIs() {
+      kpiState = { views: 1, menuClicks: 0, waClicks: 0 };
+      persistKPIs();
+      triggerToast("KPIs reiniciados");
+    }
+
+    window.addEventListener('DOMContentLoaded', initTokyoBurgers);
+  </script>
+</body>
+</html>
